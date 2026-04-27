@@ -1,36 +1,11 @@
-dns:
-  enable: true
-  enhanced-mode: fake-ip 
-  nameserver:
-    - 223.5.5.5 # 阿里 DNS (WAN1 走)
-  nameserver-policy:
-    # 只要是这个后缀的域名，强制去 WAN2 的内网 DNS 解析
-    '*.deckers.com': '10.1.1.53' 
-    'turtle.deckers.com': '10.1.1.53'
-
-# 2. 节点定义：创建一个“强制从 WAN2 出去”的直连出口
 proxies:
-  - name: "WAN2_Direct"
+  - name: Office
     type: direct
-    # 关键：绑定出站网卡名称。
-    # 请在 OpenWrt 终端输入 `ifconfig` 或 `ip addr` 确认 WAN2 对应的物理网卡名（如 eth1, pppoe-wan2 等）
-    interface-name: eth1 
+    interface-name: eth0
 
 proxy-groups:
-  - name: "Internal_Traffic"
+  - name: "Office_Traffic"
     type: select
     proxies:
-      - WAN2_Direct  # 强制走 WAN2
+      - Office  # 强制走 WAN2
       - DIRECT       # 走系统默认网关 (WAN1)
-  
-  - name: "Proxy"
-    type: select
-    proxies:
-      - 你的机场节点1
-      - 你的机场节点2
-
-# 3. 规则部分：基于域名的分流
-rules:
-  # 规则 1：内网域名，强制走 Internal_Traffic 策略组 -> 最终由 WAN2_Direct 选路
-  - DOMAIN-SUFFIX,deckers.com,Internal_Traffic
-  - DOMAIN,turtle.deckers.com,Internal_Traffic
